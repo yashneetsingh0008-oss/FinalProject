@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
 import { fallbackTriviaQuestions } from "../data/fallbackTriviaQuestions";
-
-function decodeHtml(value) {
-  const textarea = document.createElement("textarea");
-  textarea.innerHTML = value;
-  return textarea.value;
-}
+import { fetchTriviaQuestions } from "../services/triviaApi";
 
 function ApiPractice() {
   const [questions, setQuestions] = useState([]);
@@ -13,66 +8,65 @@ function ApiPractice() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [usingFallback, setUsingFallback] = useState(false);
-  const [requestKey, setRequestKey] = useState(0);
-  const [isAppending, setIsAppending] = useState(false);
+  const [requestState, setRequestState] = useState({ id: 0, append: false });
 
   useEffect(() => {
-    let isCancelled = false;
+    const controller = new AbortController();
 
     async function loadQuestions() {
       setIsLoading(true);
       setErrorMessage("");
 
       try {
-        const response = await fetch(
-          "https://opentdb.com/api.php?amount=5&type=multiple"
-        );
-
-        if (!response.ok) {
-          throw new Error("The question service did not respond successfully.");
-        }
-
-        const data = await response.json();
-
-        if (data.response_code !== 0 || data.results.length === 0) {
-          throw new Error("The question service did not return questions.");
-        }
-
-        const apiQuestions = data.results.map((item, index) => {
-          const correctAnswer = decodeHtml(item.correct_answer);
-
-          return {
-            id: `api-${requestKey}-${index}`,
-            category: decodeHtml(item.category),
-            question: decodeHtml(item.question),
-            options: [
-              ...item.incorrect_answers.map((answer) => decodeHtml(answer)),
-              correctAnswer,
-            ].sort(() => Math.random() - 0.5),
-            correctAnswer,
-          };
+        const apiQuestions = await fetchTriviaQuestions({
+          requestId: requestState.id,
+          signal: controller.signal,
         });
 
-        if (!isCancelled) {
-          setQuestions((currentQuestions) =>
-            isAppending
-              ? [...currentQuestions, ...apiQuestions]
-              : apiQuestions
-          );
-          setSelectedAnswers({});
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        if (apiQuestions.length === 0) {
+          if (!requestState.append) {
+            setQuestions([]);
+            setSelectedAnswers({});
+          }
           setUsingFallback(false);
+          return;
         }
-      } catch {
-        if (!isCancelled) {
-          setErrorMessage(
-            "Live questions are unavailable right now. Showing local practice questions instead."
-          );
-          setQuestions(fallbackTriviaQuestions);
+
+        setQuestions((currentQuestions) =>
+          requestState.append
+            ? [...currentQuestions, ...apiQuestions]
+            : apiQuestions
+        );
+
+        if (!requestState.append) {
           setSelectedAnswers({});
-          setUsingFallback(true);
         }
+
+        setUsingFallback(false);
+      } catch (error) {
+        if (error?.name === "AbortError" || controller.signal.aborted) {
+          return;
+        }
+
+        if (requestState.append) {
+          setErrorMessage(
+            "Unable to load additional live questions right now. You can retry or continue with the loaded questions."
+          );
+          return;
+        }
+
+        setErrorMessage(
+          "Live questions are unavailable right now. Showing local practice questions instead."
+        );
+        setQuestions(fallbackTriviaQuestions);
+        setSelectedAnswers({});
+        setUsingFallback(true);
       } finally {
-        if (!isCancelled) {
+        if (!controller.signal.aborted) {
           setIsLoading(false);
         }
       }
@@ -81,18 +75,16 @@ function ApiPractice() {
     loadQuestions();
 
     return () => {
-      isCancelled = true;
+      controller.abort();
     };
-  }, [isAppending, requestKey]);
+  }, [requestState]);
 
   function retryLiveQuestions() {
-    setIsAppending(false);
-    setRequestKey((currentKey) => currentKey + 1);
+    setRequestState((current) => ({ id: current.id + 1, append: false }));
   }
 
   function loadMoreQuestions() {
-    setIsAppending(true);
-    setRequestKey((currentKey) => currentKey + 1);
+    setRequestState((current) => ({ id: current.id + 1, append: true }));
   }
 
   function selectAnswer(questionId, answer) {
@@ -105,7 +97,9 @@ function ApiPractice() {
   if (isLoading && questions.length === 0) {
     return (
       <section className="api-practice">
-        <p className="api-status">Loading bonus practice questions…</p>
+        <p className="api-status" role="status">
+          Loading bonus practice questions…
+        </p>
       </section>
     );
   }
@@ -124,9 +118,13 @@ function ApiPractice() {
       </div>
 
       {errorMessage && (
-        <div className="api-message" role="status">
-          {errorMessage}
-          <button onClick={retryLiveQuestions} type="button">
+        <div className="api-message" role="alert">
+          <p>{errorMessage}</p>
+          <button
+            className="outline-button"
+            onClick={retryLiveQuestions}
+            type="button"
+          >
             Retry live questions
           </button>
         </div>
@@ -138,57 +136,73 @@ function ApiPractice() {
         </p>
       )}
 
-      <div className="api-question-list">
-        {questions.map((question, index) => {
-          const selectedAnswer = selectedAnswers[question.id];
-          const hasAnswered = selectedAnswer !== undefined;
+      {!isLoading && questions.length === 0 ? (
+        <div className="empty-state">
+          <h3>No questions returned</h3>
+          <p>The live quiz service returned an empty list. Try fetching again.</p>
+          <button
+            className="primary-button"
+            onClick={retryLiveQuestions}
+            type="button"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="api-question-list">
+            {questions.map((question, index) => {
+              const selectedAnswer = selectedAnswers[question.id];
+              const hasAnswered = selectedAnswer !== undefined;
 
-          return (
-            <article className="api-question-card" key={question.id}>
-              <p>
-                Question {index + 1} · {question.category}
-              </p>
-              <h3>{question.question}</h3>
+              return (
+                <article className="api-question-card" key={question.id}>
+                  <p>
+                    Question {index + 1} · {question.category}
+                  </p>
+                  <h3>{question.question}</h3>
 
-              <div className="answer-options">
-                {question.options.map((option, optionIndex) => {
-                  const isCorrect = option === question.correctAnswer;
-                  const isSelected = option === selectedAnswer;
+                  <div className="answer-options">
+                    {question.options.map((option, optionIndex) => {
+                      const isCorrect = option === question.correctAnswer;
+                      const isSelected = option === selectedAnswer;
 
-                  const answerClass =
-                    hasAnswered && isCorrect
-                      ? "is-correct"
-                      : hasAnswered && isSelected
-                        ? "is-incorrect"
-                        : "";
+                      const answerClass =
+                        hasAnswered && isCorrect
+                          ? "is-correct"
+                          : hasAnswered && isSelected
+                            ? "is-incorrect"
+                            : "";
 
-                  return (
-                    <button
-                      className={`answer-option ${answerClass}`}
-                      disabled={hasAnswered}
-                      key={option}
-                      onClick={() => selectAnswer(question.id, option)}
-                      type="button"
-                    >
-                      <span>{String.fromCharCode(65 + optionIndex)}</span>
-                      {option}
-                    </button>
-                  );
-                })}
-              </div>
-            </article>
-          );
-        })}
-      </div>
+                      return (
+                        <button
+                          className={`answer-option ${answerClass}`}
+                          disabled={hasAnswered}
+                          key={option}
+                          onClick={() => selectAnswer(question.id, option)}
+                          type="button"
+                        >
+                          <span>{String.fromCharCode(65 + optionIndex)}</span>
+                          {option}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
 
-      <button
-        className="outline-button load-more-button"
-        disabled={isLoading || usingFallback}
-        onClick={loadMoreQuestions}
-        type="button"
-      >
-        {isLoading ? "Loading questions…" : "Load more questions"}
-      </button>
+          <button
+            className="outline-button load-more-button"
+            disabled={isLoading || usingFallback}
+            onClick={loadMoreQuestions}
+            type="button"
+          >
+            {isLoading ? "Loading questions…" : "Load more questions"}
+          </button>
+        </>
+      )}
     </section>
   );
 }

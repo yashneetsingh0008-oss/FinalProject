@@ -1,3 +1,5 @@
+import { memo } from "react";
+
 function ProgressBar({ value }) {
   const safeValue = Math.max(0, Math.min(100, value));
 
@@ -11,4 +13,4 @@ function ProgressBar({ value }) {
   );
 }
 
-export default ProgressBar;
+export default memo(ProgressBar);

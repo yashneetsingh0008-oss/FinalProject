@@ -1,8 +1,4 @@
-
-
-
-
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { codingQuestions } from "../data/codingQuestions";
 import { useAppContext } from "../context/AppContext";
 import useDebouncedValue from "../hooks/useDebouncedValue";
@@ -58,29 +54,35 @@ function CodingPractice({ onOpenQuestion }) {
     });
   }, [debouncedSearchTerm, selectedDifficulty, selectedTopic, sortBy]);
 
-  function updateQuestionStatus(questionId, nextStatus) {
-    updateProgress((currentProgress) => ({
-      ...currentProgress,
-      codingStatus: {
-        ...(currentProgress.codingStatus || {}),
-        [questionId]: nextStatus,
-      },
-    }));
-  }
-
-  function toggleBookmark(questionId) {
-    updateProgress((currentProgress) => {
-      const currentBookmarks = currentProgress.codingBookmarks || [];
-      const isAlreadyBookmarked = currentBookmarks.includes(questionId);
-
-      return {
+  const updateQuestionStatus = useCallback(
+    (questionId, nextStatus) => {
+      updateProgress((currentProgress) => ({
         ...currentProgress,
-        codingBookmarks: isAlreadyBookmarked
-          ? currentBookmarks.filter((id) => id !== questionId)
-          : [...currentBookmarks, questionId],
-      };
-    });
-  }
+        codingStatus: {
+          ...(currentProgress.codingStatus || {}),
+          [questionId]: nextStatus,
+        },
+      }));
+    },
+    [updateProgress]
+  );
+
+  const toggleBookmark = useCallback(
+    (questionId) => {
+      updateProgress((currentProgress) => {
+        const currentBookmarks = currentProgress.codingBookmarks || [];
+        const isAlreadyBookmarked = currentBookmarks.includes(questionId);
+
+        return {
+          ...currentProgress,
+          codingBookmarks: isAlreadyBookmarked
+            ? currentBookmarks.filter((id) => id !== questionId)
+            : [...currentBookmarks, questionId],
+        };
+      });
+    },
+    [updateProgress]
+  );
 
   const solvedCount = Object.values(questionStatus).filter(
     (status) => status === "Solved"

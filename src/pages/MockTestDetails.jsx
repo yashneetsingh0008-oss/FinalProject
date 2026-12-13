@@ -7,7 +7,7 @@ function MockTestDetails() {
 
   const test = mockTests.find((item) => item.id === testId);
 
-  return <MockTest test={test} />;
+  return <MockTest key={testId} test={test} />;
 }
 
 export default MockTestDetails;

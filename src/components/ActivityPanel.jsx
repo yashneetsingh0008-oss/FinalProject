@@ -1,4 +1,7 @@
-function ActivityPanel({ title, description, items, actionLabel }) {
+import { memo } from "react";
+import { Link } from "react-router-dom";
+
+function ActivityPanel({ title, description, items, actionLabel, actionTo }) {
   return (
     <article className="activity-panel">
       <div className="activity-panel-heading">
@@ -6,9 +9,15 @@ function ActivityPanel({ title, description, items, actionLabel }) {
           <h2>{title}</h2>
           <p>{description}</p>
         </div>
-        <button className="text-button" type="button">
-          {actionLabel}
-        </button>
+        {actionTo ? (
+          <Link className="text-button" to={actionTo}>
+            {actionLabel}
+          </Link>
+        ) : (
+          <button className="text-button" type="button">
+            {actionLabel}
+          </button>
+        )}
       </div>
 
       <ul className="activity-list">
@@ -26,4 +35,4 @@ function ActivityPanel({ title, description, items, actionLabel }) {
   );
 }
 
-export default ActivityPanel;
+export default memo(ActivityPanel);

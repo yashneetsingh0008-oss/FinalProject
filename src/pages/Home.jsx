@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAppContext } from "../context/AppContext";
 import ActivityPanel from "../components/ActivityPanel";
@@ -8,36 +9,35 @@ import { codingQuestions } from "../data/codingQuestions";
 import { dashboardModules } from "../data/dashboardData";
 import { hrInterviewQuestions } from "../data/interviewPrepData";
 import { technicalQuestions } from "../data/technicalQuestions";
+import useLocalStorage from "../hooks/useLocalStorage";
+import { calculateProgressSummary, getPercentage } from "../utils/progressStats";
 
 function Home() {
   const { progress } = useAppContext();
+  const [profile] = useLocalStorage("placement-pro-profile", { dailyGoal: "30" });
 
-  const aptitudeAnswers = progress.aptitudeAnswers || {};
-  const codingStatus = progress.codingStatus || {};
+  const {
+    totalAttempted,
+    totalSolved,
+    mockTestsCompleted,
+    topicProgress: allTopicProgress,
+  } = useMemo(() => calculateProgressSummary(progress), [progress]);
 
-  const aptitudeAttempted = Object.keys(aptitudeAnswers).length;
-  const aptitudeCorrect = aptitudeQuestions.filter(
-    (question) => aptitudeAnswers[question.id] === question.correctAnswer
-  ).length;
-
-  const codingAttempted = Object.values(codingStatus).filter(
-    (status) => status === "Attempted" || status === "Solved"
-  ).length;
-
-  const codingSolved = Object.values(codingStatus).filter(
-    (status) => status === "Solved"
-  ).length;
-
-  const technicalReviewed = (progress.technicalReviewed || []).length;
-  const mockTestsCompleted = (progress.mockTestResults || []).length;
+  const parsedDailyGoal = Number(profile?.dailyGoal);
+  const dailyGoalMinutes =
+    Number.isFinite(parsedDailyGoal) && parsedDailyGoal >= 10
+      ? parsedDailyGoal
+      : 30;
+  const estimatedMinutes = Math.min(totalAttempted * 5, dailyGoalMinutes);
+  const dailyGoalPercent = getPercentage(estimatedMinutes, dailyGoalMinutes);
 
   const dashboardStats = [
     {
-      value: aptitudeAttempted + codingAttempted,
+      value: totalAttempted,
       label: "Questions attempted",
     },
     {
-      value: aptitudeCorrect + codingSolved,
+      value: totalSolved,
       label: "Correct or solved",
     },
     {
@@ -46,71 +46,67 @@ function Home() {
     },
   ];
 
-  const topicProgress = [
-    {
-      topic: "Aptitude",
-      value: Math.round(
-        (aptitudeAttempted / aptitudeQuestions.length) * 100
-      ),
-    },
-    {
-      topic: "Coding",
-      value: Math.round((codingSolved / codingQuestions.length) * 100),
-    },
-    {
-      topic: "Technical Interview",
-      value: Math.round(
-        (technicalReviewed / technicalQuestions.length) * 100
-      ),
-    },
-  ];
+  const topicProgress = allTopicProgress.slice(0, 3);
 
-  const practiceActivity = [
-    ...aptitudeQuestions
-      .filter((question) => aptitudeAnswers[question.id] !== undefined)
-      .map((question) => ({
-        title: question.question,
-        meta: `Aptitude · ${question.category}`,
-        status: "Attempted",
-      })),
-    ...codingQuestions
-      .filter((question) => codingStatus[question.id])
-      .map((question) => ({
-        title: question.title,
-        meta: `Coding · ${question.topic}`,
-        status: codingStatus[question.id],
-      })),
-  ].slice(0, 3);
+  const practiceActivity = useMemo(() => {
+    const aptitudeAnswers = progress.aptitudeAnswers || {};
+    const codingStatus = progress.codingStatus || {};
 
-  const bookmarkItems = [
-    ...codingQuestions
-      .filter((question) =>
-        (progress.codingBookmarks || []).includes(question.id)
-      )
-      .map((question) => ({
-        title: question.title,
-        meta: `Coding · ${question.topic}`,
-        status: "Bookmarked",
-      })),
-    ...technicalQuestions
-      .filter((question) =>
-        (progress.technicalBookmarks || []).includes(question.id)
-      )
-      .map((question) => ({
-        title: question.question,
-        meta: `Technical Interview · ${question.category}`,
-        status: "Bookmarked",
-      })),
-    ...hrInterviewQuestions
-      .filter((question) =>
-        (progress.interviewBookmarks || []).includes(question.id)
-      )
-      .map((question) => ({
-        title: question.question,
-        meta: "Interview Preparation",
-        status: "Bookmarked",
-      })),
-  ].slice(0, 3);
+    return [
+      ...aptitudeQuestions
+        .filter((question) => aptitudeAnswers[question.id] !== undefined)
+        .map((question) => ({
+          title: question.question,
+          meta: `Aptitude · ${question.category}`,
+          status: "Attempted",
+        })),
+      ...codingQuestions
+        .filter((question) => codingStatus[question.id])
+        .map((question) => ({
+          title: question.title,
+          meta: `Coding · ${question.topic}`,
+          status: codingStatus[question.id],
+        })),
+    ].slice(0, 3);
+  }, [progress.aptitudeAnswers, progress.codingStatus]);
+
+  const bookmarkItems = useMemo(
+    () =>
+      [
+        ...codingQuestions
+          .filter((question) =>
+            (progress.codingBookmarks || []).includes(question.id)
+          )
+          .map((question) => ({
+            title: question.title,
+            meta: `Coding · ${question.topic}`,
+            status: "Bookmarked",
+          })),
+        ...technicalQuestions
+          .filter((question) =>
+            (progress.technicalBookmarks || []).includes(question.id)
+          )
+          .map((question) => ({
+            title: question.question,
+            meta: `Technical Interview · ${question.category}`,
+            status: "Bookmarked",
+          })),
+        ...hrInterviewQuestions
+          .filter((question) =>
+            (progress.interviewBookmarks || []).includes(question.id)
+          )
+          .map((question) => ({
+            title: question.question,
+            meta: "Interview Preparation",
+            status: "Bookmarked",
+          })),
+      ].slice(0, 3),
+    [
+      progress.codingBookmarks,
+      progress.interviewBookmarks,
+      progress.technicalBookmarks,
+    ]
+  );
 
   const displayedActivity =
     practiceActivity.length > 0
@@ -152,11 +148,20 @@ function Home() {
 
         <aside className="goal-card" aria-label="Today’s practice goal">
           <p className="card-label">TODAY&apos;S GOAL</p>
-          <h2>30 minutes</h2>
-          <div className="progress-track" aria-label="40 percent complete">
-            <span className="progress-fill" />
+          <h2>{dailyGoalMinutes} minutes</h2>
+          <div
+            className="progress-track"
+            aria-label={`${dailyGoalPercent} percent complete`}
+          >
+            <span
+              className="progress-fill"
+              style={{ width: `${dailyGoalPercent}%` }}
+            />
           </div>
-          <p>Set your daily goal in Profile settings.</p>
+          <p>
+            {estimatedMinutes} of {dailyGoalMinutes} minutes estimated from your
+            practice. <Link to="/profile">Update in Profile</Link>
+          </p>
         </aside>
       </section>
 
@@ -215,6 +220,7 @@ function Home() {
           description="Questions you have worked on in this browser."
           items={displayedActivity}
           actionLabel="View progress"
+          actionTo="/progress"
         />
 
         <ActivityPanel
@@ -222,6 +228,7 @@ function Home() {
           description="Resources saved for your future revision."
           items={displayedBookmarks}
           actionLabel="View progress"
+          actionTo="/progress"
         />
       </section>
     </div>

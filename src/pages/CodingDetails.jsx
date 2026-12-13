@@ -7,7 +7,7 @@ function CodingDetails() {
 
   const question = codingQuestions.find((item) => item.id === questionId);
 
-  return <CodingQuestionDetails question={question} />;
+  return <CodingQuestionDetails key={questionId} question={question} />;
 }
 
 export default CodingDetails;

@@ -31,7 +31,8 @@ function useLocalStorage(key, initialValue) {
 
         try {
           window.localStorage.setItem(key, JSON.stringify(nextValue));
-        } catch {
+        } catch (error) {
+          console.warn(`Unable to save "${key}" to localStorage.`, error);
         }
 
         return nextValue;
@@ -43,7 +44,8 @@ function useLocalStorage(key, initialValue) {
   const removeValue = useCallback(() => {
     try {
       window.localStorage.removeItem(key);
-    } catch {
+    } catch (error) {
+      console.warn(`Unable to remove "${key}" from localStorage.`, error);
     }
 
     setStoredValue(initialValue);

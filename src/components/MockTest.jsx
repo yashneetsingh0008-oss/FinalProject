@@ -12,8 +12,6 @@ function formatTime(totalSeconds) {
 }
 
 function MockTest({ test }) {
-  const testId = test ? test.id : "";
-
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [secondsLeft, setSecondsLeft] = useState(
@@ -22,83 +20,71 @@ function MockTest({ test }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { updateProgress } = useAppContext();
-const resultRecordedRef = useRef(false);
+  const resultRecordedRef = useRef(false);
+
+  const showResult = isSubmitted || (Boolean(test) && secondsLeft === 0);
 
   useEffect(() => {
-    setCurrentQuestionIndex(0);
-    setAnswers({});
-    setSecondsLeft((test?.durationMinutes || 0) * 60);
-    setIsConfirming(false);
-    setIsSubmitted(false);
-    resultRecordedRef.current = false;
-  }, [testId, test?.durationMinutes]);
-
-  useEffect(() => {
-    if (!test || isSubmitted || secondsLeft <= 0) {
+    if (!test || showResult) {
       return undefined;
     }
 
     const timerId = window.setInterval(() => {
-      setSecondsLeft((currentTime) => Math.max(currentTime - 1, 0));
+      setSecondsLeft((currentTime) => {
+        if (currentTime <= 1) {
+          window.clearInterval(timerId);
+          return 0;
+        }
+
+        return currentTime - 1;
+      });
     }, 1000);
 
     return () => window.clearInterval(timerId);
-  }, [testId, isSubmitted, secondsLeft, test]);
-  useEffect(() => {
-  if (!test || !isSubmitted || resultRecordedRef.current) {
-    return;
-  }
-
-  resultRecordedRef.current = true;
-
-  const finalScore = test.questions.reduce((total, question) => {
-    return answers[question.id] === question.correctAnswer ? total + 1 : total;
-  }, 0);
-
-  updateProgress((currentProgress) => ({
-    ...currentProgress,
-    mockTestResults: [
-      ...(currentProgress.mockTestResults || []),
-      {
-        testId: test.id,
-        score: finalScore,
-        totalQuestions: test.questions.length,
-        completedAt: new Date().toISOString(),
-      },
-    ],
-  }));
-}, [answers, isSubmitted, test, testId, updateProgress]);
+  }, [showResult, test]);
 
   useEffect(() => {
-    if (test && secondsLeft === 0 && !isSubmitted) {
-      setIsSubmitted(true);
+    if (!test || !showResult || resultRecordedRef.current) {
+      return;
     }
-  }, [secondsLeft, isSubmitted, testId, test]);
+
+    resultRecordedRef.current = true;
+
+    const finalScore = test.questions.reduce((total, question) => {
+      return answers[question.id] === question.correctAnswer
+        ? total + 1
+        : total;
+    }, 0);
+
+    updateProgress((currentProgress) => ({
+      ...currentProgress,
+      mockTestResults: [
+        ...(currentProgress.mockTestResults || []),
+        {
+          testId: test.id,
+          score: finalScore,
+          totalQuestions: test.questions.length,
+          answeredCount: Object.keys(answers).length,
+          completedAt: new Date().toISOString(),
+        },
+      ],
+    }));
+  }, [answers, showResult, test, updateProgress]);
   useEffect(() => {
-  if (!test || !isSubmitted || resultRecordedRef.current) {
-    return;
-  }
+    if (!isConfirming) {
+      return undefined;
+    }
 
-  resultRecordedRef.current = true;
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setIsConfirming(false);
+      }
+    }
 
-  const finalScore = test.questions.reduce((total, question) => {
-    return answers[question.id] === question.correctAnswer ? total + 1 : total;
-  }, 0);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isConfirming]);
 
-  updateProgress((currentProgress) => ({
-    ...currentProgress,
-    mockTestResults: [
-      ...(currentProgress.mockTestResults || []),
-      {
-        testId: test.id,
-        score: finalScore,
-        totalQuestions: test.questions.length,
-        answeredCount: Object.keys(answers).length,
-        completedAt: new Date().toISOString(),
-      },
-    ],
-  }));
-}, [answers, isSubmitted, test, testId, updateProgress]);
   if (!test) {
     return (
       <section className="mock-test-empty">
@@ -139,7 +125,7 @@ const resultRecordedRef = useRef(false);
     setIsSubmitted(false);
   }
 
-  if (isSubmitted) {
+  if (showResult) {
     const recommendation =
       scorePercentage >= 80
         ? "Excellent work. Keep practicing to maintain your speed and accuracy."

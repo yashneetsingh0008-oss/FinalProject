@@ -7,7 +7,7 @@ function CompanyDetailsPage() {
 
   const company = companies.find((item) => item.id === companyId);
 
-  return <CompanyDetails company={company} />;
+  return <CompanyDetails key={companyId} company={company} />;
 }
 
 export default CompanyDetailsPage;

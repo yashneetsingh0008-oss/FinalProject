@@ -1,8 +1,27 @@
+import { Suspense } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 
-function MainLayout() {
+function PageFallback() {
   return (
-    <div className="app-shell">
+    <div className="api-practice">
+      <p className="api-status" role="status">
+        Loading page…
+      </p>
+    </div>
+  );
+}
+
+function MainLayout() {
+  function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  return (
+    <div className="app-shell" id="top">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+
       <header className="site-header">
         <Link className="brand" to="/" aria-label="Placement Pro home">
           <span className="brand-mark">P</span>
@@ -25,13 +44,17 @@ function MainLayout() {
         </nav>
       </header>
 
-      <main>
-        <Outlet />
+      <main id="main-content" tabIndex={-1}>
+        <Suspense fallback={<PageFallback />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="site-footer">
         <p>© 2026 Placement Pro. Built for focused placement preparation.</p>
-        <Link to="/">Back to top ↑</Link>
+        <button className="text-button" onClick={scrollToTop} type="button">
+          Back to top ↑
+        </button>
       </footer>
     </div>
   );

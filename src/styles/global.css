@@ -67,9 +67,26 @@ a {
   background: #3159d8;
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 0.65rem 1rem;
+  border-radius: 0 0 8px 0;
+  color: #ffffff;
+  background: #3159d8;
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
 .main-nav {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
   color: #596579;
   font-size: 0.95rem;
 }
@@ -172,18 +189,21 @@ h1 {
   background: #3159d8;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .site-header {
     flex-wrap: wrap;
-    padding: 1rem 5%;
+    padding: 0.9rem 5%;
   }
 
   .main-nav {
     order: 3;
     width: 100%;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 0.5rem 1rem;
   }
+}
 
+@media (max-width: 700px) {
   .hero-section {
     grid-template-columns: 1fr;
     padding-top: 4rem;
@@ -2617,4 +2637,193 @@ button:disabled {
   background: #1e293b;
   border-color: #475569;
   color: #e2e8f0;
+}
+
+/* CodingPractice & ApiPractice aligned layout and dark-theme styles */
+.coding-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin-bottom: 1.25rem;
+  padding: 0.9rem 1.15rem;
+  border-radius: 10px;
+  background: #eaf0ff;
+}
+
+.coding-summary p {
+  margin: 0;
+  color: #25324a;
+  font-size: 0.95rem;
+}
+
+.filter-panel {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: 0.85rem;
+  margin: 0 0 1.25rem;
+}
+
+.filter-panel label {
+  display: grid;
+  gap: 0.35rem;
+  color: #596579;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.filter-panel input,
+.filter-panel select {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #dce2ec;
+  border-radius: 8px;
+  color: #25324a;
+  background: #ffffff;
+}
+
+.filter-panel input:focus,
+.filter-panel select:focus {
+  border-color: #3159d8;
+  outline: 3px solid rgba(49, 89, 216, 0.16);
+}
+
+.coding-question-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.coding-question-grid .coding-question-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.coding-question-grid .coding-question-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.coding-question-grid .coding-question-card > p {
+  margin: 0;
+  color: #596579;
+  line-height: 1.55;
+}
+
+.card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #4e5c73;
+}
+
+.difficulty {
+  padding: 0.25rem 0.6rem;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.difficulty.easy {
+  color: #176743;
+  background: #ecf9f2;
+}
+
+.difficulty.medium {
+  color: #8b5a00;
+  background: #fff6db;
+}
+
+.difficulty.hard {
+  color: #a22727;
+  background: #fff0f0;
+}
+
+.question-status {
+  font-size: 0.85rem;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.secondary-button {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #dce2ec;
+  border-radius: 7px;
+  color: #596579;
+  background: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.secondary-button:hover {
+  border-color: #3159d8;
+  color: #3159d8;
+  background: #eaf0ff;
+}
+
+.api-message {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.api-message p {
+  margin: 0;
+}
+
+@media (max-width: 850px) {
+  .filter-panel {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .coding-question-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 550px) {
+  .filter-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+:root[data-theme="dark"] .coding-summary {
+  background: #1e3154;
+}
+
+:root[data-theme="dark"] .coding-summary p,
+:root[data-theme="dark"] .coding-question-grid .coding-question-card > p,
+:root[data-theme="dark"] .card-meta {
+  color: #cbd7ea;
+}
+
+:root[data-theme="dark"] .filter-panel input,
+:root[data-theme="dark"] .filter-panel select,
+:root[data-theme="dark"] .secondary-button {
+  border-color: #3a4b67;
+  color: #e1e9f8;
+  background: #1d2a40;
+}
+
+:root[data-theme="dark"] .api-message {
+  border-color: #7f1d1d;
+  background: #3b181b;
+  color: #fecaca;
 }

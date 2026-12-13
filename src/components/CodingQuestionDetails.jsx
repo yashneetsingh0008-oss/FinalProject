@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 
 function createStarterCode(title) {
@@ -18,10 +18,6 @@ function CodingQuestionDetails({ question }) {
   const { progress, updateProgress } = useAppContext();
   const status = progress.codingStatus?.[questionId] || "Not started";
   const isBookmarked = (progress.codingBookmarks || []).includes(questionId);
-
-  useEffect(() => {
-    setCodeDraft(createStarterCode(question?.title || "Coding Practice"));
-  }, [questionId, question?.title]);
   function updateQuestionStatus(nextStatus) {
   updateProgress((currentProgress) => ({
     ...currentProgress,

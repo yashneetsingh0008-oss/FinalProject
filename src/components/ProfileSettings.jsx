@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import FormField from "./FormField";
 import useLocalStorage from "../hooks/useLocalStorage";
@@ -23,6 +23,21 @@ function ProfileSettings() {
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 
   const { resetProgress, setTheme, theme } = useAppContext();
+
+  useEffect(() => {
+    if (!isResetModalOpen) {
+      return undefined;
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setIsResetModalOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isResetModalOpen]);
 
   function handleChange(event) {
     const { name, value } = event.target;

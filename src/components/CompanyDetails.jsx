@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 
 function CompanyDetails({ company }) {
@@ -7,12 +7,7 @@ function CompanyDetails({ company }) {
   const [activeTab, setActiveTab] = useState("focus");
   const { progress, updateProgress } = useAppContext();
   const completedChecklist =
-  progress.companyChecklists?.[companyId] || [];
-
-  useEffect(() => {
-    setActiveTab("focus");
-    
-  }, [companyId]);
+    progress.companyChecklists?.[companyId] || [];
 
   if (!company) {
     return (

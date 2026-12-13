@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Link } from "react-router-dom";
 
 function FeatureCard({ icon, title, description, actionLabel, path }) {
@@ -23,4 +24,4 @@ function FeatureCard({ icon, title, description, actionLabel, path }) {
   );
 }
 
-export default FeatureCard;
+export default memo(FeatureCard);

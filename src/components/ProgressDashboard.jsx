@@ -1,107 +1,22 @@
-
-
-
-
-
-
-
-
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAppContext } from "../context/AppContext";
-import { aptitudeQuestions } from "../data/aptitudeQuestions";
-import { codingQuestions } from "../data/codingQuestions";
-import { interviewChecklist } from "../data/interviewPrepData";
-import { technicalQuestions } from "../data/technicalQuestions";
-
-function getPercentage(current, total) {
-  if (total === 0) {
-    return 0;
-  }
-
-  return Math.round((current / total) * 100);
-}
+import ProgressBar from "./ProgressBar";
+import { calculateProgressSummary } from "../utils/progressStats";
 
 function ProgressDashboard() {
   const { progress } = useAppContext();
 
-  const aptitudeAnswers = progress.aptitudeAnswers || {};
-  const codingStatus = progress.codingStatus || {};
-  const mockResults = progress.mockTestResults || [];
-
-  const aptitudeAttempted = Object.keys(aptitudeAnswers).length;
-  const aptitudeCorrect = aptitudeQuestions.filter(
-    (question) => aptitudeAnswers[question.id] === question.correctAnswer
-  ).length;
-
-  const codingSolved = Object.values(codingStatus).filter(
-    (status) => status === "Solved"
-  ).length;
-
-  const codingAttempted = Object.values(codingStatus).filter(
-    (status) => status === "Attempted" || status === "Solved"
-  ).length;
-
-  const technicalReviewed = (progress.technicalReviewed || []).length;
-  const interviewCompleted = (progress.interviewChecklist || []).length;
-
-  const mockQuestionsAttempted = mockResults.reduce(
-    (total, result) => total + (result.answeredCount || 0),
-    0
-  );
-
-  const mockCorrect = mockResults.reduce(
-    (total, result) => total + result.score,
-    0
-  );
-
-  const totalAttempted =
-    aptitudeAttempted +
-    codingAttempted +
-    technicalReviewed +
-    mockQuestionsAttempted;
-
-  const totalSolved = aptitudeCorrect + codingSolved + mockCorrect;
-
-  const totalBookmarks =
-    (progress.codingBookmarks || []).length +
-    (progress.technicalBookmarks || []).length +
-    (progress.interviewBookmarks || []).length;
-
-  const aptitudeAccuracy = getPercentage(aptitudeCorrect, aptitudeAttempted);
-
-  const mockAverage =
-    mockResults.length === 0
-      ? 0
-      : Math.round(
-          mockResults.reduce(
-            (total, result) =>
-              total + getPercentage(result.score, result.totalQuestions),
-            0
-          ) / mockResults.length
-        );
-
-  const topicProgress = [
-    {
-      label: "Aptitude Practice",
-      detail: `${aptitudeAttempted} of ${aptitudeQuestions.length} attempted`,
-      value: getPercentage(aptitudeAttempted, aptitudeQuestions.length),
-    },
-    {
-      label: "Coding Practice",
-      detail: `${codingSolved} of ${codingQuestions.length} solved`,
-      value: getPercentage(codingSolved, codingQuestions.length),
-    },
-    {
-      label: "Technical Interview",
-      detail: `${technicalReviewed} of ${technicalQuestions.length} reviewed`,
-      value: getPercentage(technicalReviewed, technicalQuestions.length),
-    },
-    {
-      label: "Interview Readiness",
-      detail: `${interviewCompleted} of ${interviewChecklist.length} completed`,
-      value: getPercentage(interviewCompleted, interviewChecklist.length),
-    },
-  ];
+  const {
+    totalAttempted,
+    totalSolved,
+    totalBookmarks,
+    aptitudeAccuracy,
+    codingSolved,
+    mockTestsCompleted,
+    mockAverage,
+    topicProgress,
+  } = useMemo(() => calculateProgressSummary(progress), [progress]);
 
   return (
     <section className="progress-dashboard">
@@ -152,12 +67,7 @@ function ProgressDashboard() {
 
                 <div>
                   <span>{topic.value}%</span>
-                  <div className="topic-progress-bar">
-                    <span
-                      className="topic-progress-fill"
-                      style={{ width: `${topic.value}%` }}
-                    />
-                  </div>
+                  <ProgressBar value={topic.value} />
                 </div>
               </div>
             ))}
@@ -169,10 +79,10 @@ function ProgressDashboard() {
           <strong>{mockAverage}%</strong>
           <span>average score</span>
           <p>
-            {mockResults.length === 0
+            {mockTestsCompleted === 0
               ? "Complete a mock test to see your performance here."
-              : `${mockResults.length} mock test${
-                  mockResults.length === 1 ? "" : "s"
+              : `${mockTestsCompleted} mock test${
+                  mockTestsCompleted === 1 ? "" : "s"
                 } completed.`}
           </p>
 
